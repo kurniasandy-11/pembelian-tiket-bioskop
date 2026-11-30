@@ -1,44 +1,476 @@
-import * as readline from "readline";
-
+//=====================================================================
+// KERANGKA PROGRESS 2 - APLIKASI PEMESANAN TIKET BIOSKOP (UAS)
+// Isi: tipe data, array, fungsi bertipe, fondasi materi UTS, dan menu (loop).
+// Fitur CRUD + Search diisi pada Progress 3-6.
 // =====================================================================
-// BLOK 1: TIPE DATA & KONSTANTA
-// =====================================================================
 
-// Tipe gabungan (union) untuk jenis studio yang tersedia.
-type JenisStudio = "Reguler" | "Premium" | "VVIP";
+// Mengimpor modul readline-sync untuk membaca input terminal secara sinkron.
+import * as readlineSync from "readline-sync";
 
-// Tipe gabungan untuk jenis hari tayang yang memengaruhi harga tiket.
-type JenisHari = "Weekday" | "Weekend" | "Hari Libur";
+// ---------------------------------------------------------------------
+// BAGIAN 1: TIPE DATA & PENYIMPANAN
+// ---------------------------------------------------------------------
 
-// Tipe gabungan untuk status pembayaran pemesanan (dipakai sebagai filter Search).
-type StatusPemesanan = "Lunas" | "Belum Lunas";
-
-// Entitas utama aplikasi: satu baris data pemesanan tiket.
+// Bentuk data satu pemesanan (entitas utama).
 interface Pemesanan {
-    id: number;                 // ID unik (number) yang dibuat otomatis
-    namaPemesan: string;        // Nama pemesan (string)
-    umur: number;               // Umur pemesan (number)
-    member: boolean;            // Status member (boolean)
-    film: string;               // Judul film yang dipesan
-    studio: JenisStudio;        // Jenis studio
-    hari: JenisHari;            // Jenis hari tayang
-    jumlahTiket: number;        // Banyaknya tiket yang dipesan
-    hargaSatuan: number;        // Harga satu tiket (hasil hitung)
-    subtotal: number;           // harga satuan x jumlah (hasil hitung)
-    diskon: number;             // Potongan harga member (hasil hitung)
-    totalBayar: number;         // subtotal - diskon (hasil hitung)
-    poin: number;               // Poin member (hasil hitung)
-    status: StatusPemesanan;    // Status pembayaran
+    id: number;        // ID unik (number)
+    nama: string;      // Nama pemesan (string)
+    film: string;      // Judul film (string)
+    studio: string;    // Reguler / Premium / VVIP (string)
+    jumlah: number;    // Jumlah tiket (number)
+    member: boolean;   // Status member (boolean)
+    total: number;     // Total bayar hasil hitung (number)
 }
 
-// Data masukan pengguna: field hasil hitung & id belum ada, dibuat oleh program.
-interface InputPemesanan {
-    namaPemesan: string;
-    umur: number;
-    member: boolean;
-    film: string;
-    studio: JenisStudio;
-    hari: JenisHari;
-    jumlahTiket: number;
-    status: StatusPemesanan;
+// Array penyimpanan data di memori (const: referensi tetap, isi boleh berubah).
+const daftarPemesanan: Pemesanan[] = [];
+
+// Penghitung ID berikutnya (let: nilainya terus bertambah).
+let idBerikutnya: number = 1;
+
+// Konstanta aturan diskon (const: nilai tetap).
+const MINIMAL_DISKON: number = 50000;   // subtotal minimal agar member dapat diskon
+const DISKON_MEMBER: number = 0.1;      // diskon dasar member 10%
+const TAMBAHAN_GRUP: number = 0.05;     // tambahan diskon 5% untuk pemesanan grup (4 tiket atau lebih)
+const MAKSIMAL_TIKET: number = 10;      // batas jumlah tiket dalam satu pemesanan
+const MAKSIMAL_NAMA: number = 50;       // batas panjang nama pemesan
+const MAKSIMAL_FILM: number = 60;       // batas panjang judul film
+const MAKSIMAL_ID: number = 9999;       // batas maksimal ID pemesanan 
+// Membungkus readlineSync.question agar tetap rapi saat dipanggil di setiap fitur.
+function tanya(pertanyaan: string): string {
+    return readlineSync.question(pertanyaan);
+}
+
+//---------------------------------------------------------------------
+// BAGIAN 2: FUNGSI BERTIPE (FONDASI MATERI UTS)
+// ---------------------------------------------------------------------
+
+// Menentukan harga satu tiket dengan switch (3 case + default).
+function hitungHarga(studio: string): number {
+    let harga: number = 0;
+    switch (studio) {
+        case "Reguler": harga = 35000; break;
+        case "Premium": harga = 50000; break;
+        case "VVIP": harga = 65000; break;
+        default: harga = 0;   // studio tidak dikenal
+    }
+    return harga;
+}
+
+// Menghitung total bayar dengan if bersarang 3 tingkat dan operator compound.
+function hitungTotal(harga: number, jumlah: number, member: boolean): number {
+    let total: number = harga;   // mulai dari harga satuan
+    total *= jumlah;             // compound *= : kalikan jumlah tiket
+    if (member) {                                    // tingkat 1: hanya member
+        if (total >= MINIMAL_DISKON) {               // tingkat 2: subtotal cukup
+            if (jumlah >= 4 && harga > 0) {          // tingkat 3: grup (kondisi majemuk &&)
+                total -= total * (DISKON_MEMBER + TAMBAHAN_GRUP);   // compound -= ; operator + : diskon 15%
+            } else {
+                total -= total * DISKON_MEMBER;      // diskon 10%
+            }
+        }
+    }
+    return Math.round(total);                        // dibulatkan ke rupiah terdekat
+}
+
+// Menghitung poin member: tiap Rp10.000 = 1 poin (operator % dan /).
+function hitungPoin(total: number, member: boolean): number {
+    if (!member || total < 10000) {                  // operator ! , || , dan <
+        return 0;
+    }
+    const sisa: number = total % 10000;              // modulus
+    let poin: number = total - sisa;                 // pengurangan
+    poin /= 10000;                                   // compound /= : jadikan jumlah poin
+    return poin;
+}
+
+// Memeriksa apakah sebuah ID sudah dipakai data lain (for...of; true = sudah ada).
+function idSudahAda(id: number): boolean {
+    for (const p of daftarPemesanan) {               // telusuri semua data
+        if (p.id === id) {                           // ID yang sama ditemukan
+            return true;
+        }
+    }
+    return false;                                    // tidak ada ID yang sama
+}
+
+// Membuat ID baru yang unik (fungsi tanpa parameter).
+function buatIdBaru(): number {
+    // Loop while: lewati ID yang sudah terpakai agar tidak pernah ada ID ganda.
+    while (idSudahAda(idBerikutnya)) {
+        idBerikutnya += 1;                           // compound +=
+    }
+    const idBaru: number = idBerikutnya;             // simpan ID yang akan dipakai
+    idBerikutnya += 1;                               // siapkan ID untuk data berikutnya
+    return idBaru;
+}
+
+// Mengubah angka menjadi format rupiah, contoh: 35000 -> "Rp35.000".
+function formatRupiah(angka: number): string {
+    return "Rp" + angka.toLocaleString("id-ID");
+}
+
+// Menampilkan menu utama (fungsi void tanpa parameter).
+function tampilkanMenu(): void {
+    console.log("\n========== PEMESANAN TIKET BIOSKOP ==========");
+    // Jika sudah ada data tampilkan jumlahnya, jika belum beri tahu pengguna.
+    if (daftarPemesanan.length === 0) {
+        console.log("Belum ada data pemesanan.");
+    } else {
+        console.log("Jumlah data pemesanan: " + daftarPemesanan.length);
+    }
+    console.log("1. Tambah Pemesanan   (Create)");
+    console.log("2. Lihat Semua Data   (Read)");
+    console.log("3. Detail per ID      (Read)");
+    console.log("4. Ubah Pemesanan     (Update)");
+    console.log("5. Hapus Pemesanan    (Delete)");
+    console.log("6. Cari Pemesanan     (Search)");
+    console.log("0. Keluar");
+}
+
+// Pesan sementara untuk fitur yang belum dibuat (fungsi void dengan parameter).
+function belumTersedia(fitur: string, progress: number): void {
+    console.log("[INFO] Fitur " + fitur + " akan dibuat pada Progress " + progress + ".");
+}
+
+// Mengisi data awal (seed) memakai loop for...of dan push.
+function isiDataAwal(): void {
+    const contoh = [
+        { nama: "Budi", film: "Petualangan Langit", studio: "Reguler", jumlah: 2, member: false },
+        { nama: "Siti", film: "Misteri Rumah Tua", studio: "Premium", jumlah: 3, member: true },
+        { nama: "Rani", film: "Cinta di Kota Malang", studio: "VVIP", jumlah: 4, member: true },
+        { nama: "Andi", film: "Aksi Terakhir", studio: "Premium", jumlah: 1, member: false },
+        { nama: "Dewi", film: "Petualangan Langit", studio: "Reguler", jumlah: 1, member: true }
+    ];
+    for (const c of contoh) {                        // loop for...of
+        // Hanya data yang masuk akal yang disimpan (>, <=, !==, &&).
+        if (c.jumlah > 0 && c.jumlah <= 10 && c.studio !== "") {
+            const harga = hitungHarga(c.studio);
+            daftarPemesanan.push({ id: buatIdBaru(), ...c, total: hitungTotal(harga, c.jumlah, c.member) });
+        }
+    }
+}
+
+//---------------------------------------------------------------------
+// BAGIAN 3: KERANGKA CRUD + SEARCH 
+// ---------------------------------------------------------------------
+
+// ----- 3A. Fungsi validasi: mengembalikan pesan kesalahan, atau "" jika valid -----
+
+// Memeriksa nama pemesan: tidak kosong, bukan angka semua, tidak terlalu panjang.
+function validasiNama(nama: string): string {
+    if (nama === "") {
+        return "Nama tidak boleh kosong.";
+    }
+    if (/^[0-9]+$/.test(nama)) {                     // nama hanya berisi angka
+        return "Nama tidak boleh hanya berisi angka.";
+    }
+    if (nama.length > MAKSIMAL_NAMA) {
+        return "Nama maksimal " + MAKSIMAL_NAMA + " karakter.";
+    }
+    return "";
+}
+
+// Memeriksa judul film: tidak kosong dan tidak terlalu panjang.
+function validasiFilm(film: string): string {
+    if (film === "") {
+        return "Judul film tidak boleh kosong.";
+    }
+    if (film.length > MAKSIMAL_FILM) {
+        return "Judul film maksimal " + MAKSIMAL_FILM + " karakter.";
+    }
+    return "";
+}
+
+// Memeriksa teks angka: tidak kosong, bukan NaN, bulat, tidak negatif, dan dalam rentang.
+function validasiAngka(teks: string, namaField: string, min: number, max: number): string {
+    if (teks === "") {
+        return namaField + " tidak boleh kosong.";
+    }
+    const angka: number = Number(teks);              // ubah teks menjadi angka
+    if (Number.isNaN(angka)) {                       // bukan angka, misalnya "abc"
+        return namaField + " harus berupa angka.";
+    }
+    if (!Number.isInteger(angka)) {                  // desimal, misalnya 2.5
+        return namaField + " harus bilangan bulat.";
+    }
+    if (angka < 0) {                                 // nilai negatif
+        return namaField + " tidak boleh negatif.";
+    }
+    if (angka < min || angka > max) {                // di luar rentang yang diizinkan
+        return namaField + " harus antara " + min + " dan " + max + ".";
+    }
+    return "";
+}
+
+// ----- 3B. Fungsi pembaca input: mengulang pertanyaan sampai jawaban valid -----
+
+// Membaca nama pemesan dengan loop do...while (minimal bertanya satu kali).
+function bacaNama(): string {
+    let nama: string = "";
+    let pesan: string = "";
+    do {
+        nama = tanya("Nama pemesan        : ").trim();
+        pesan = validasiNama(nama);
+        if (pesan !== "") {
+            console.log("[ERROR] " + pesan);          // tampilkan alasan, lalu tanya lagi
+        }
+    } while (pesan !== "");
+    return nama;
+}
+
+// Membaca judul film dengan loop while.
+function bacaFilm(): string {
+    let film: string = tanya("Judul film          : ").trim();
+    while (validasiFilm(film) !== "") {
+        console.log("[ERROR] " + validasiFilm(film));
+        film = tanya("Judul film          : ").trim();
+    }
+    return film;
+}
+
+// Membaca angka bulat dalam rentang tertentu dengan loop while.
+function bacaAngka(pertanyaan: string, namaField: string, min: number, max: number): number {
+    let teks: string = tanya(pertanyaan).trim();
+    while (validasiAngka(teks, namaField, min, max) !== "") {
+        console.log("[ERROR] " + validasiAngka(teks, namaField, min, max));
+        teks = tanya(pertanyaan).trim();
+    }
+    return Number(teks);
+}
+
+// Membaca pilihan studio (1-3) memakai switch; mengulang jika pilihan salah.
+function bacaStudio(): string {
+    let studio: string = "";
+    while (studio === "") {                          // ulangi sampai studio terpilih
+        console.log("Pilih studio:");
+        console.log("  1. Reguler (" + formatRupiah(hitungHarga("Reguler")) + ")");
+        console.log("  2. Premium (" + formatRupiah(hitungHarga("Premium")) + ")");
+        console.log("  3. VVIP    (" + formatRupiah(hitungHarga("VVIP")) + ")");
+        const pilihan: string = tanya("Pilihan studio (1-3) : ").trim();
+        switch (pilihan) {
+            case "1": studio = "Reguler"; break;
+            case "2": studio = "Premium"; break;
+            case "3": studio = "VVIP"; break;
+            default: console.log("[ERROR] Pilihan studio tidak valid. Masukkan 1, 2, atau 3.");
+        }
+    }
+    return studio;
+}
+
+// Membaca jawaban Y/N (tidak sensitif huruf besar/kecil); true = ya.
+function bacaYaTidak(pertanyaan: string): boolean {
+    let hasil: boolean | undefined = undefined;      // undefined = belum ada jawaban valid
+    while (hasil === undefined) {
+        const jawab: string = tanya(pertanyaan).trim().toLowerCase();
+        if (jawab === "y" || jawab === "ya") {
+            hasil = true;
+        } else if (jawab === "n" || jawab === "t" || jawab === "tidak") {
+            hasil = false;
+        } else {
+            console.log("[ERROR] Jawaban tidak valid. Ketik Y (ya) atau N (tidak).");
+        }
+    }
+    return hasil;
+}
+
+// ----- 3C. Fungsi penyimpanan dan tampilan hasil Create -----
+
+// Menyimpan data ke array dengan push; menolak jika ID sudah ada. true = berhasil.
+function tambahPemesananKeDaftar(data: Pemesanan): boolean {
+    if (idSudahAda(data.id)) {                       // pencegahan duplikasi ID
+        return false;
+    }
+    daftarPemesanan.push(data);                      // operasi array: push
+    return true;
+}
+
+// Menampilkan rincian pemesanan yang baru disimpan.
+function tampilkanStruk(p: Pemesanan): void {
+    const harga: number = hitungHarga(p.studio);     // harga satu tiket
+    const subtotal: number = harga * p.jumlah;       // sebelum diskon
+    const diskon: number = subtotal - p.total;       // potongan yang didapat
+    console.log("------------------------------------------");
+    console.log("ID             : " + p.id);
+    console.log("Nama           : " + p.nama);
+    console.log("Film           : " + p.film);
+    console.log("Studio         : " + p.studio);
+    console.log("Jumlah tiket   : " + p.jumlah);
+    console.log("Member         : " + (p.member ? "Ya" : "Tidak"));
+    console.log("Harga satuan   : " + formatRupiah(harga));
+    console.log("Subtotal       : " + formatRupiah(subtotal));
+    console.log("Diskon         : " + formatRupiah(diskon));
+    console.log("Total bayar    : " + formatRupiah(p.total));
+    console.log("Poin member    : " + hitungPoin(p.total, p.member));
+    console.log("------------------------------------------");
+}
+
+// ----- 3D. Alur menu Create -----
+
+// Menu 1: meminta seluruh data, memvalidasi, menghitung total, lalu menyimpan.
+function prosesTambah(): void {
+    console.log("\n--- TAMBAH PEMESANAN ---");
+    const nama: string = bacaNama();
+    const film: string = bacaFilm();
+    const studio: string = bacaStudio();
+    const jumlah: number = bacaAngka("Jumlah tiket (1-" + MAKSIMAL_TIKET + ") : ", "Jumlah tiket", 1, MAKSIMAL_TIKET);
+    const member: boolean = bacaYaTidak("Member? (Y/N)       : ");
+
+    // Hitung total memakai fungsi perhitungan, lalu rakit objek pemesanan baru.
+    const total: number = hitungTotal(hitungHarga(studio), jumlah, member);
+    const dataBaru: Pemesanan = { id: buatIdBaru(), nama, film, studio, jumlah, member, total };
+
+    // Simpan ke array; beri tahu pengguna hasilnya.
+    if (tambahPemesananKeDaftar(dataBaru)) {
+        console.log("\n[SUKSES] Pemesanan berhasil disimpan.");
+        tampilkanStruk(dataBaru);
+    } else {
+        console.log("[ERROR] ID " + dataBaru.id + " sudah dipakai. Data tidak disimpan.");
+    }
+}
+
+// ----- 3E. Fitur READ (Progress 4) -----
+
+// Mencari posisi (indeks) data berdasarkan ID dengan findIndex; -1 jika tidak ditemukan.
+function cariIndeksById(id: number): number {
+    return daftarPemesanan.findIndex((p) => p.id === id);   // arrow function sebagai syarat pencarian
+}
+
+// Mengambil satu data berdasarkan ID dengan find; undefined jika tidak ditemukan.
+function cariPemesananById(id: number): Pemesanan | undefined {
+    return daftarPemesanan.find((p) => p.id === id);
+}
+
+// Memotong teks yang terlalu panjang agar tabel tidak berantakan (contoh: "Cinta di Kota..." ).
+function potongTeks(teks: string, panjang: number): string {
+    if (teks.length > panjang) {                     // teks lebih panjang dari kolom
+        return teks.slice(0, panjang - 3) + "...";   // ambil sebagian lalu tambah titik tiga
+    }
+    return teks;                                     // teks muat, kembalikan apa adanya
+}
+
+// Menyusun satu baris tabel dari 7 kolom teks; lebar tiap kolom tetap.
+function susunBaris(id: string, nama: string, film: string, studio: string, jumlah: string, member: string, total: string): string {
+    return "| " + id.padStart(3)
+        + " | " + potongTeks(nama, 16).padEnd(16)
+        + " | " + potongTeks(film, 20).padEnd(20)
+        + " | " + studio.padEnd(7)
+        + " | " + jumlah.padStart(3)
+        + " | " + member.padEnd(6)
+        + " | " + total.padStart(11) + " |";
+}
+
+// Menampilkan seluruh data dalam tabel; menampilkan pesan khusus jika data kosong.
+function tampilkanSemuaPemesanan(): void {
+    // Kasus tepi: belum ada data sama sekali.
+    if (daftarPemesanan.length === 0) {
+        console.log("\n[INFO] Belum ada data pemesanan. Silakan tambah data lewat menu 1.");
+        return;
+    }
+
+    // Siapkan judul kolom dan garis pemisah selebar baris judul.
+    const judul: string = susunBaris("ID", "Nama", "Film", "Studio", "Jml", "Member", "Total");
+    const garis: string = "+" + "-".repeat(judul.length - 2) + "+";
+    console.log("\n" + garis);
+    console.log(judul);
+    console.log(garis);
+
+    // Loop for (berindeks): cetak satu baris untuk setiap data.
+    for (let i = 0; i < daftarPemesanan.length; i += 1) {
+        const p = daftarPemesanan[i];
+        if (p !== undefined) {                       // pengecekan undefined diminta noUncheckedIndexedAccess
+            console.log(susunBaris(String(p.id), p.nama, p.film, p.studio, String(p.jumlah), p.member ? "Ya" : "Tidak", formatRupiah(p.total)));
+        }
+    }
+    console.log(garis);
+
+    // Loop forEach: menjumlahkan seluruh tiket dan nilai pemesanan untuk baris ringkasan.
+    let totalTiket: number = 0;
+    let totalNilai: number = 0;
+    daftarPemesanan.forEach((p) => {
+        totalTiket += p.jumlah;
+        totalNilai += p.total;
+    });
+    console.log("Jumlah data: " + daftarPemesanan.length + " | Total tiket: " + totalTiket + " | Total nilai: " + formatRupiah(totalNilai));
+}
+
+// Menu 2: menampilkan seluruh data.
+function prosesTampilSemua(): void {
+    console.log("\n--- DAFTAR SEMUA PEMESANAN ---");
+    tampilkanSemuaPemesanan();
+}
+
+// Menu 3: meminta ID, mencari datanya, lalu menampilkan detail lengkap.
+function prosesDetail(): void {
+    console.log("\n--- DETAIL PEMESANAN BERDASARKAN ID ---");
+
+    // Kasus tepi: tidak ada data yang bisa dicari.
+    if (daftarPemesanan.length === 0) {
+        console.log("[INFO] Belum ada data pemesanan. Silakan tambah data lewat menu 1.");
+        return;
+    }
+
+    // Baca ID dengan validasi (kosong, bukan angka, desimal, negatif, di luar rentang).
+    const id: number = bacaAngka("Masukkan ID pemesanan : ", "ID", 1, MAKSIMAL_ID);
+
+    // findIndex: mendapatkan posisi data, -1 berarti ID tidak ada.
+    const indeks: number = cariIndeksById(id);
+    if (indeks === -1) {
+        console.log("[ERROR] Pemesanan dengan ID " + id + " tidak ditemukan. Lihat daftar ID di menu 2.");
+        return;
+    }
+
+    // find: mengambil objek datanya untuk ditampilkan.
+    const p: Pemesanan | undefined = cariPemesananById(id);
+    if (p === undefined) {                           // pengaman tambahan, seharusnya tidak terjadi
+        console.log("[ERROR] Data tidak dapat dibaca.");
+        return;
+    }
+    console.log("\nData ke-" + (indeks + 1) + " dari " + daftarPemesanan.length);
+    tampilkanStruk(p);
+}
+
+// ----- 3F. Kerangka fitur berikutnya (Progress 5-6) -----
+
+function prosesUbah(): void { belumTersedia("Ubah (Update)", 5); }
+function prosesHapus(): void { belumTersedia("Hapus (Delete)", 5); }
+function prosesCari(): void { belumTersedia("Cari (Search)", 6); }
+
+// ---------------------------------------------------------------------
+// BAGIAN 4: MENU UTAMA (LOOP)
+// ---------------------------------------------------------------------
+
+function main(): void {
+    isiDataAwal();                                   // isi data awal sebelum menu tampil
+    let berjalan: boolean = true;                    // penanda loop: true = lanjut
+
+    // LOOP MENU (do...while): berulang sampai pengguna memilih 0.
+    do {
+        tampilkanMenu();
+        const pilihan: string = tanya("Pilih menu (0-6): ").trim();
+
+        // Memilih aksi sesuai pilihan.
+        switch (pilihan) {
+            case "1": prosesTambah(); break;
+            case "2": prosesTampilSemua(); break;
+            case "3": prosesDetail(); break;
+            case "4": prosesUbah(); break;
+            case "5": prosesHapus(); break;
+            case "6": prosesCari(); break;
+            case "0":
+                berjalan = false;                    // hentikan loop
+                console.log("Terima kasih, sampai jumpa!");
+                break;
+            default:
+                // Input tidak valid (huruf, kosong, angka di luar 0-6) -> loop tetap jalan.
+                console.log("[ERROR] Pilihan tidak valid. Masukkan angka 0 sampai 6.");
+        }
+    } while (berjalan);                              // ulangi selama belum keluar
+}
+
+// Menjalankan program dan menangani kesalahan tak terduga.
+try {
+    main();
+} catch (e: unknown) {
+    console.error("Terjadi kesalahan:", e);
 }
