@@ -32,6 +32,9 @@ let idBerikutnya: number = 1;
 const MINIMAL_DISKON: number = 50000;   // subtotal minimal agar member dapat diskon
 const DISKON_MEMBER: number = 0.1;      // diskon dasar member 10%
 const TAMBAHAN_GRUP: number = 0.05;     // tambahan diskon 5% untuk pemesanan grup (4 tiket atau lebih)
+const MAKSIMAL_TIKET: number = 10;      // batas jumlah tiket dalam satu pemesanan
+const MAKSIMAL_NAMA: number = 50;       // batas panjang nama pemesan
+const MAKSIMAL_FILM: number = 60;       // batas panjang judul film
 
 // Membungkus readlineSync.question agar tetap rapi saat dipanggil di setiap fitur.
 function tanya(pertanyaan: string): string {
@@ -81,11 +84,30 @@ function hitungPoin(total: number, member: boolean): number {
     return poin;
 }
 
+// Memeriksa apakah sebuah ID sudah dipakai data lain (for...of; true = sudah ada).
+function idSudahAda(id: number): boolean {
+    for (const p of daftarPemesanan) {               // telusuri semua data
+        if (p.id === id) {                           // ID yang sama ditemukan
+            return true;
+        }
+    }
+    return false;                                    // tidak ada ID yang sama
+}
+
 // Membuat ID baru yang unik (fungsi tanpa parameter).
 function buatIdBaru(): number {
-    const idBaru: number = idBerikutnya;
-    idBerikutnya += 1;                               // compound +=
+    // Loop while: lewati ID yang sudah terpakai agar tidak pernah ada ID ganda.
+    while (idSudahAda(idBerikutnya)) {
+        idBerikutnya += 1;                           // compound +=
+    }
+    const idBaru: number = idBerikutnya;             // simpan ID yang akan dipakai
+    idBerikutnya += 1;                               // siapkan ID untuk data berikutnya
     return idBaru;
+}
+
+// Mengubah angka menjadi format rupiah, contoh: 35000 -> "Rp35.000".
+function formatRupiah(angka: number): string {
+    return "Rp" + angka.toLocaleString("id-ID");
 }
 
 // Menampilkan menu utama (fungsi void tanpa parameter).
@@ -133,8 +155,125 @@ function isiDataAwal(): void {
 // BAGIAN 3: KERANGKA CRUD + SEARCH 
 // ---------------------------------------------------------------------
 
-function prosesTambah(): void { belumTersedia("Tambah (Create)", 3); }
-function prosesTampilSemua(): void { belumTersedia("Lihat Semua (Read)", 4); }
+// ----- 3A. Fungsi validasi: mengembalikan pesan kesalahan, atau "" jika valid -----
+
+// Memeriksa nama pemesan: tidak kosong, bukan angka semua, tidak terlalu panjang.
+function validasiNama(nama: string): string {
+    if (nama === "") {
+        return "Nama tidak boleh kosong.";
+    }
+    if (/^[0-9]+$/.test(nama)) {                     // nama hanya berisi angka
+        return "Nama tidak boleh hanya berisi angka.";
+    }
+    if (nama.length > MAKSIMAL_NAMA) {
+        return "Nama maksimal " + MAKSIMAL_NAMA + " karakter.";
+    }
+    return "";
+}
+
+// Memeriksa judul film: tidak kosong dan tidak terlalu panjang.
+function validasiFilm(film: string): string {
+    if (film === "") {
+        return "Judul film tidak boleh kosong.";
+    }
+    if (film.length > MAKSIMAL_FILM) {
+        return "Judul film maksimal " + MAKSIMAL_FILM + " karakter.";
+    }
+    return "";
+}
+
+// Memeriksa teks angka: tidak kosong, bukan NaN, bulat, tidak negatif, dan dalam rentang.
+function validasiAngka(teks: string, namaField: string, min: number, max: number): string {
+    if (teks === "") {
+        return namaField + " tidak boleh kosong.";
+    }
+    const angka: number = Number(teks);              // ubah teks menjadi angka
+    if (Number.isNaN(angka)) {                       // bukan angka, misalnya "abc"
+        return namaField + " harus berupa angka.";
+    }
+    if (!Number.isInteger(angka)) {                  // desimal, misalnya 2.5
+        return namaField + " harus bilangan bulat.";
+    }
+    if (angka < 0) {                                 // nilai negatif
+        return namaField + " tidak boleh negatif.";
+    }
+    if (angka < min || angka > max) {                // di luar rentang yang diizinkan
+        return namaField + " harus antara " + min + " dan " + max + ".";
+    }
+    return "";
+}
+
+// ----- 3B. Fungsi pembaca input: mengulang pertanyaan sampai jawaban valid -----
+
+// Membaca nama pemesan dengan loop do...while (minimal bertanya satu kali).
+function bacaNama(): string {
+    let nama: string = "";
+    let pesan: string = "";
+    do {
+        nama = tanya("Nama pemesan        : ").trim();
+        pesan = validasiNama(nama);
+        if (pesan !== "") {
+            console.log("[ERROR] " + pesan);          // tampilkan alasan, lalu tanya lagi
+        }
+    } while (pesan !== "");
+    return nama;
+}
+
+// Membaca judul film dengan loop while.
+function bacaFilm(): string {
+    let film: string = tanya("Judul film          : ").trim();
+    while (validasiFilm(film) !== "") {
+        console.log("[ERROR] " + validasiFilm(film));
+        film = tanya("Judul film          : ").trim();
+    }
+    return film;
+}
+
+// Membaca angka bulat dalam rentang tertentu dengan loop while.
+function bacaAngka(pertanyaan: string, namaField: string, min: number, max: number): number {
+    let teks: string = tanya(pertanyaan).trim();
+    while (validasiAngka(teks, namaField, min, max) !== "") {
+        console.log("[ERROR] " + validasiAngka(teks, namaField, min, max));
+        teks = tanya(pertanyaan).trim();
+    }
+    return Number(teks);
+}
+
+// Membaca pilihan studio (1-3) memakai switch; mengulang jika pilihan salah.
+function bacaStudio(): string {
+    let studio: string = "";
+    while (studio === "") {                          // ulangi sampai studio terpilih
+        console.log("Pilih studio:");
+        console.log("  1. Reguler (" + formatRupiah(hitungHarga("Reguler")) + ")");
+        console.log("  2. Premium (" + formatRupiah(hitungHarga("Premium")) + ")");
+        console.log("  3. VVIP    (" + formatRupiah(hitungHarga("VVIP")) + ")");
+        const pilihan: string = tanya("Pilihan studio (1-3) : ").trim();
+        switch (pilihan) {
+            case "1": studio = "Reguler"; break;
+            case "2": studio = "Premium"; break;
+            case "3": studio = "VVIP"; break;
+            default: console.log("[ERROR] Pilihan studio tidak valid. Masukkan 1, 2, atau 3.");
+        }
+    }
+    return studio;
+}
+
+// Membaca jawaban Y/N (tidak sensitif huruf besar/kecil); true = ya.
+function bacaYaTidak(pertanyaan: string): boolean {
+    let hasil: boolean | undefined = undefined;      // undefined = belum ada jawaban valid
+    while (hasil === undefined) {
+        const jawab: string = tanya(pertanyaan).trim().toLowerCase();
+        if (jawab === "y" || jawab === "ya") {
+            hasil = true;
+        } else if (jawab === "n" || jawab === "t" || jawab === "tidak") {
+            hasil = false;
+        } else {
+            console.log("[ERROR] Jawaban tidak valid. Ketik Y (ya) atau N (tidak).");
+        }
+    }
+    return hasil;
+}
+
 function prosesDetail(): void { belumTersedia("Detail per ID (Read)", 4); }
 function prosesUbah(): void { belumTersedia("Ubah (Update)", 5); }
 function prosesHapus(): void { belumTersedia("Hapus (Delete)", 5); }
