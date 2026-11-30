@@ -1,5 +1,11 @@
-// Mengimpor modul readline bawaan Node.js untuk membaca input terminal.
-import * as readline from "readline";
+// =====================================================================
+// KERANGKA PROGRESS 2 - APLIKASI PEMESANAN TIKET BIOSKOP (UAS)
+// Isi: tipe data, array, fungsi bertipe, fondasi materi UTS, dan menu (loop).
+// Fitur CRUD + Search diisi pada Progress 3-6.
+// =====================================================================
+
+// Mengimpor modul readline-sync untuk membaca input terminal secara sinkron.
+import * as readlineSync from "readline-sync";
 
 // ---------------------------------------------------------------------
 // BAGIAN 1: TIPE DATA & PENYIMPANAN
@@ -27,15 +33,13 @@ const MINIMAL_DISKON: number = 50000;   // subtotal minimal agar member dapat di
 const DISKON_MEMBER: number = 0.1;      // diskon dasar member 10%
 const TAMBAHAN_GRUP: number = 0.05;     // tambahan diskon 5% untuk pemesanan grup (4 tiket atau lebih)
 
-// Membuat antarmuka baca input dari terminal.
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-
-// Membungkus rl.question agar bisa dipakai dengan await (program menunggu jawaban).
-function tanya(pertanyaan: string): Promise<string> {
-    return new Promise((resolve) => rl.question(pertanyaan, resolve));
+// Membungkus readlineSync.question agar tetap rapi saat dipanggil di setiap fitur.
+function tanya(pertanyaan: string): string {
+    return readlineSync.question(pertanyaan);
 }
+
 // ---------------------------------------------------------------------
-// BAGIAN 2: FUNGSI BERTIPE
+// BAGIAN 2: FUNGSI BERTIPE (FONDASI MATERI UTS)
 // ---------------------------------------------------------------------
 
 // Menentukan harga satu tiket dengan switch (3 case + default).
@@ -126,37 +130,37 @@ function isiDataAwal(): void {
 }
 
 // ---------------------------------------------------------------------
-// BAGIAN 3: KERANGKA CRUD + SEARCH (DIISI PADA PROGRESS 3-6)
+// BAGIAN 3: KERANGKA CRUD + SEARCH
 // ---------------------------------------------------------------------
 
-async function prosesTambah(): Promise<void> { belumTersedia("Tambah (Create)", 3); }
-async function prosesTampilSemua(): Promise<void> { belumTersedia("Lihat Semua (Read)", 4); }
-async function prosesDetail(): Promise<void> { belumTersedia("Detail per ID (Read)", 4); }
-async function prosesUbah(): Promise<void> { belumTersedia("Ubah (Update)", 5); }
-async function prosesHapus(): Promise<void> { belumTersedia("Hapus (Delete)", 5); }
-async function prosesCari(): Promise<void> { belumTersedia("Cari (Search)", 6); }
+function prosesTambah(): void { belumTersedia("Tambah (Create)", 3); }
+function prosesTampilSemua(): void { belumTersedia("Lihat Semua (Read)", 4); }
+function prosesDetail(): void { belumTersedia("Detail per ID (Read)", 4); }
+function prosesUbah(): void { belumTersedia("Ubah (Update)", 5); }
+function prosesHapus(): void { belumTersedia("Hapus (Delete)", 5); }
+function prosesCari(): void { belumTersedia("Cari (Search)", 6); }
 
 // ---------------------------------------------------------------------
 // BAGIAN 4: MENU UTAMA (LOOP)
 // ---------------------------------------------------------------------
 
-async function main(): Promise<void> {
+function main(): void {
     isiDataAwal();                                   // isi data awal sebelum menu tampil
     let berjalan: boolean = true;                    // penanda loop: true = lanjut
 
     // LOOP MENU (do...while): berulang sampai pengguna memilih 0.
     do {
         tampilkanMenu();
-        const pilihan: string = (await tanya("Pilih menu (0-6): ")).trim();
+        const pilihan: string = tanya("Pilih menu (0-6): ").trim();
 
         // Memilih aksi sesuai pilihan.
         switch (pilihan) {
-            case "1": await prosesTambah(); break;
-            case "2": await prosesTampilSemua(); break;
-            case "3": await prosesDetail(); break;
-            case "4": await prosesUbah(); break;
-            case "5": await prosesHapus(); break;
-            case "6": await prosesCari(); break;
+            case "1": prosesTambah(); break;
+            case "2": prosesTampilSemua(); break;
+            case "3": prosesDetail(); break;
+            case "4": prosesUbah(); break;
+            case "5": prosesHapus(); break;
+            case "6": prosesCari(); break;
             case "0":
                 berjalan = false;                    // hentikan loop
                 console.log("Terima kasih, sampai jumpa!");
@@ -165,10 +169,12 @@ async function main(): Promise<void> {
                 // Input tidak valid (huruf, kosong, angka di luar 0-6) -> loop tetap jalan.
                 console.log("[ERROR] Pilihan tidak valid. Masukkan angka 0 sampai 6.");
         }
-    } while (berjalan);                              // ulangi selama belum keluar
+    } while (berjalan);                             // ulangi selama belum keluar
 }
 
-// Menjalankan program, menangani error, lalu menutup input terminal.
-main()
-    .catch((e: unknown) => console.error("Terjadi kesalahan:", e))
-    .finally(() => rl.close());
+// Menjalankan program dan menangani error.
+try {
+    main();
+} catch (e: unknown) {
+    console.error("Terjadi kesalahan:", e);
+}
