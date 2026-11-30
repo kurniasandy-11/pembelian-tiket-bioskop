@@ -35,7 +35,7 @@ const TAMBAHAN_GRUP: number = 0.05;     // tambahan diskon 5% untuk pemesanan gr
 const MAKSIMAL_TIKET: number = 10;      // batas jumlah tiket dalam satu pemesanan
 const MAKSIMAL_NAMA: number = 50;       // batas panjang nama pemesan
 const MAKSIMAL_FILM: number = 60;       // batas panjang judul film
-
+const MAKSIMAL_ID: number = 9999;       // batas maksimal ID pemesanan 
 // Membungkus readlineSync.question agar tetap rapi saat dipanggil di setiap fitur.
 function tanya(pertanyaan: string): string {
     return readlineSync.question(pertanyaan);
@@ -329,7 +329,109 @@ function prosesTambah(): void {
     }
 }
 
-function prosesDetail(): void { belumTersedia("Detail per ID (Read)", 4); }
+// ----- 3E. Fitur READ (Progress 4) -----
+
+// Mencari posisi (indeks) data berdasarkan ID dengan findIndex; -1 jika tidak ditemukan.
+function cariIndeksById(id: number): number {
+    return daftarPemesanan.findIndex((p) => p.id === id);   // arrow function sebagai syarat pencarian
+}
+
+// Mengambil satu data berdasarkan ID dengan find; undefined jika tidak ditemukan.
+function cariPemesananById(id: number): Pemesanan | undefined {
+    return daftarPemesanan.find((p) => p.id === id);
+}
+
+// Memotong teks yang terlalu panjang agar tabel tidak berantakan (contoh: "Cinta di Kota..." ).
+function potongTeks(teks: string, panjang: number): string {
+    if (teks.length > panjang) {                     // teks lebih panjang dari kolom
+        return teks.slice(0, panjang - 3) + "...";   // ambil sebagian lalu tambah titik tiga
+    }
+    return teks;                                     // teks muat, kembalikan apa adanya
+}
+
+// Menyusun satu baris tabel dari 7 kolom teks; lebar tiap kolom tetap.
+function susunBaris(id: string, nama: string, film: string, studio: string, jumlah: string, member: string, total: string): string {
+    return "| " + id.padStart(3)
+        + " | " + potongTeks(nama, 16).padEnd(16)
+        + " | " + potongTeks(film, 20).padEnd(20)
+        + " | " + studio.padEnd(7)
+        + " | " + jumlah.padStart(3)
+        + " | " + member.padEnd(6)
+        + " | " + total.padStart(11) + " |";
+}
+
+// Menampilkan seluruh data dalam tabel; menampilkan pesan khusus jika data kosong.
+function tampilkanSemuaPemesanan(): void {
+    // Kasus tepi: belum ada data sama sekali.
+    if (daftarPemesanan.length === 0) {
+        console.log("\n[INFO] Belum ada data pemesanan. Silakan tambah data lewat menu 1.");
+        return;
+    }
+
+    // Siapkan judul kolom dan garis pemisah selebar baris judul.
+    const judul: string = susunBaris("ID", "Nama", "Film", "Studio", "Jml", "Member", "Total");
+    const garis: string = "+" + "-".repeat(judul.length - 2) + "+";
+    console.log("\n" + garis);
+    console.log(judul);
+    console.log(garis);
+
+    // Loop for (berindeks): cetak satu baris untuk setiap data.
+    for (let i = 0; i < daftarPemesanan.length; i += 1) {
+        const p = daftarPemesanan[i];
+        if (p !== undefined) {                       // pengecekan undefined diminta noUncheckedIndexedAccess
+            console.log(susunBaris(String(p.id), p.nama, p.film, p.studio, String(p.jumlah), p.member ? "Ya" : "Tidak", formatRupiah(p.total)));
+        }
+    }
+    console.log(garis);
+
+    // Loop forEach: menjumlahkan seluruh tiket dan nilai pemesanan untuk baris ringkasan.
+    let totalTiket: number = 0;
+    let totalNilai: number = 0;
+    daftarPemesanan.forEach((p) => {
+        totalTiket += p.jumlah;
+        totalNilai += p.total;
+    });
+    console.log("Jumlah data: " + daftarPemesanan.length + " | Total tiket: " + totalTiket + " | Total nilai: " + formatRupiah(totalNilai));
+}
+
+// Menu 2: menampilkan seluruh data.
+function prosesTampilSemua(): void {
+    console.log("\n--- DAFTAR SEMUA PEMESANAN ---");
+    tampilkanSemuaPemesanan();
+}
+
+// Menu 3: meminta ID, mencari datanya, lalu menampilkan detail lengkap.
+function prosesDetail(): void {
+    console.log("\n--- DETAIL PEMESANAN BERDASARKAN ID ---");
+
+    // Kasus tepi: tidak ada data yang bisa dicari.
+    if (daftarPemesanan.length === 0) {
+        console.log("[INFO] Belum ada data pemesanan. Silakan tambah data lewat menu 1.");
+        return;
+    }
+
+    // Baca ID dengan validasi (kosong, bukan angka, desimal, negatif, di luar rentang).
+    const id: number = bacaAngka("Masukkan ID pemesanan : ", "ID", 1, MAKSIMAL_ID);
+
+    // findIndex: mendapatkan posisi data, -1 berarti ID tidak ada.
+    const indeks: number = cariIndeksById(id);
+    if (indeks === -1) {
+        console.log("[ERROR] Pemesanan dengan ID " + id + " tidak ditemukan. Lihat daftar ID di menu 2.");
+        return;
+    }
+
+    // find: mengambil objek datanya untuk ditampilkan.
+    const p: Pemesanan | undefined = cariPemesananById(id);
+    if (p === undefined) {                           // pengaman tambahan, seharusnya tidak terjadi
+        console.log("[ERROR] Data tidak dapat dibaca.");
+        return;
+    }
+    console.log("\nData ke-" + (indeks + 1) + " dari " + daftarPemesanan.length);
+    tampilkanStruk(p);
+}
+
+// ----- 3F. Kerangka fitur berikutnya (Progress 5-6) -----
+
 function prosesUbah(): void { belumTersedia("Ubah (Update)", 5); }
 function prosesHapus(): void { belumTersedia("Hapus (Delete)", 5); }
 function prosesCari(): void { belumTersedia("Cari (Search)", 6); }
@@ -366,7 +468,7 @@ function main(): void {
     } while (berjalan);                              // ulangi selama belum keluar
 }
 
-// Menjalankan program dan menangani error.
+// Menjalankan program dan menangani kesalahan tak terduga.
 try {
     main();
 } catch (e: unknown) {
