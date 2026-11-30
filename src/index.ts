@@ -274,6 +274,61 @@ function bacaYaTidak(pertanyaan: string): boolean {
     return hasil;
 }
 
+// ----- 3C. Fungsi penyimpanan dan tampilan hasil Create -----
+
+// Menyimpan data ke array dengan push; menolak jika ID sudah ada. true = berhasil.
+function tambahPemesananKeDaftar(data: Pemesanan): boolean {
+    if (idSudahAda(data.id)) {                       // pencegahan duplikasi ID
+        return false;
+    }
+    daftarPemesanan.push(data);                      // operasi array: push
+    return true;
+}
+
+// Menampilkan rincian pemesanan yang baru disimpan.
+function tampilkanStruk(p: Pemesanan): void {
+    const harga: number = hitungHarga(p.studio);     // harga satu tiket
+    const subtotal: number = harga * p.jumlah;       // sebelum diskon
+    const diskon: number = subtotal - p.total;       // potongan yang didapat
+    console.log("------------------------------------------");
+    console.log("ID             : " + p.id);
+    console.log("Nama           : " + p.nama);
+    console.log("Film           : " + p.film);
+    console.log("Studio         : " + p.studio);
+    console.log("Jumlah tiket   : " + p.jumlah);
+    console.log("Member         : " + (p.member ? "Ya" : "Tidak"));
+    console.log("Harga satuan   : " + formatRupiah(harga));
+    console.log("Subtotal       : " + formatRupiah(subtotal));
+    console.log("Diskon         : " + formatRupiah(diskon));
+    console.log("Total bayar    : " + formatRupiah(p.total));
+    console.log("Poin member    : " + hitungPoin(p.total, p.member));
+    console.log("------------------------------------------");
+}
+
+// ----- 3D. Alur menu Create -----
+
+// Menu 1: meminta seluruh data, memvalidasi, menghitung total, lalu menyimpan.
+function prosesTambah(): void {
+    console.log("\n--- TAMBAH PEMESANAN ---");
+    const nama: string = bacaNama();
+    const film: string = bacaFilm();
+    const studio: string = bacaStudio();
+    const jumlah: number = bacaAngka("Jumlah tiket (1-" + MAKSIMAL_TIKET + ") : ", "Jumlah tiket", 1, MAKSIMAL_TIKET);
+    const member: boolean = bacaYaTidak("Member? (Y/N)       : ");
+
+    // Hitung total memakai fungsi perhitungan, lalu rakit objek pemesanan baru.
+    const total: number = hitungTotal(hitungHarga(studio), jumlah, member);
+    const dataBaru: Pemesanan = { id: buatIdBaru(), nama, film, studio, jumlah, member, total };
+
+    // Simpan ke array; beri tahu pengguna hasilnya.
+    if (tambahPemesananKeDaftar(dataBaru)) {
+        console.log("\n[SUKSES] Pemesanan berhasil disimpan.");
+        tampilkanStruk(dataBaru);
+    } else {
+        console.log("[ERROR] ID " + dataBaru.id + " sudah dipakai. Data tidak disimpan.");
+    }
+}
+
 function prosesDetail(): void { belumTersedia("Detail per ID (Read)", 4); }
 function prosesUbah(): void { belumTersedia("Ubah (Update)", 5); }
 function prosesHapus(): void { belumTersedia("Hapus (Delete)", 5); }
