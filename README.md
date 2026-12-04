@@ -24,8 +24,8 @@ Aturan harga: Reguler Rp35.000, Premium Rp50.000, VVIP Rp65.000 per tiket. Membe
 - Menu utama berulang sampai pengguna memilih keluar: selesai
 - Create (validasi input, ID unik, struk): selesai
 - Read tampil semua dan detail per ID: selesai
-- Update dan Delete: Progress 5
-- Search (kata kunci dan filter): Progress 6
+- Update dan Delete: selesai
+- Search (kata kunci dan filter): selesai
 
 ## Struktur Project
 
@@ -43,14 +43,15 @@ pembelian-tiket-bioskop/
 
 | Nama & NIM | Akun GitHub | Fitur / Bagian Kode yang Dikerjakan | Tautan Pull Request Utama |
 |------------|-------------|--------------------------------------|---------------------------|
-| Muhammad Kurnia Sandy, 263140701111025 | @kurniasandy-11 | P1: repository, pengaturan awal. P2: struktur data, konstanta, `tanya()`. P3 (bagian 3A dan 3B): `validasiNama`, `validasiFilm`, `validasiAngka`, `bacaNama`, `bacaFilm`, `bacaAngka`, `bacaStudio`, `bacaYaTidak`. |https://github.com/kurniasandy-11/pembelian-tiket-bioskop/pull/8#issue-6646808975 |
-| Mufida Nurlita Aulia, 263140701111009 | @mufida-dev | P1: proposal. P2: kerangka CRUD, menu utama `do...while`. P3 (bagian 3C dan 3D): `tambahPemesananKeDaftar`, `tampilkanStruk`, `prosesTambah` (Create). |https://github.com/kurniasandy-11/pembelian-tiket-bioskop/pull/8#issue-6646808975|
-| Fitroatul Qomariah, 263140701111010 | @fifi-prog | P1: decomposition, README awal. P2: fungsi bertipe (`hitungHarga`, `hitungTotal`, `hitungPoin`, `idSudahAda`, `buatIdBaru`, `formatRupiah`, `tampilkanMenu`, `isiDataAwal`). P3 (bagian 3E): Read (`cariIndeksById`, `cariPemesananById`, `potongTeks`, `susunBaris`, `tampilkanSemuaPemesanan`, `prosesDetail`). | https://github.com/kurniasandy-11/pembelian-tiket-bioskop/pull/8#issue-6646808975|
+| Muhammad Kurnia Sandy, 263140701111025 | @kurniasandy-11 | P1: repository, pengaturan awal. P2: struktur data, konstanta, `tanya()`. P3 (bagian 3A dan 3B): `validasiNama`, `validasiFilm`, `validasiAngka`, `bacaNama`, `bacaFilm`, `bacaAngka`, `bacaStudio`, `bacaYaTidak`. P4: Komentar header, pengujian ID, 3.1 Aritmatika. P6: fitur Search. |https://github.com/kurniasandy-11/pembelian-tiket-bioskop/pull/8#issue-6646808975 |
+| Mufida Nurlita Aulia, 263140701111009 | @mufida-dev | P1: proposal. P2: kerangka CRUD, menu utama `do...while`. P3 (bagian 3C dan 3D): `tambahPemesananKeDaftar`, `tampilkanStruk`, `prosesTambah` (Create). P4: Pengujian data kosong, Screenshot 3, pembaruan 3.2. P5: fitur Update. P6: Rata-rata nilai pada ringkasan tabel. |https://github.com/kurniasandy-11/pembelian-tiket-bioskop/pull/8#issue-6646808975|
+| Fitroatul Qomariah, 263140701111010 | @fifi-prog | P1: decomposition, README awal. P2: fungsi bertipe (`hitungHarga`, `hitungTotal`, `hitungPoin`, `idSudahAda`, `buatIdBaru`, `formatRupiah`, `tampilkanMenu`, `isiDataAwal`). P3 (bagian 3E): Read (`cariIndeksById`, `cariPemesananById`, `potongTeks`, `susunBaris`, `tampilkanSemuaPemesanan`, `prosesDetail`). P4: Finalisasi Read, 1.5 C, 3.1, Screenshot 3. P5: fitur Delete. | https://github.com/kurniasandy-11/pembelian-tiket-bioskop/pull/8#issue-6646808975|
 
 ### Rencana Progress 5 sampai 7
 
-- **Sandy:** Delete dengan konfirmasi Y/N, input Search (`bacaKataKunci` dan pilihan filter), README final, merge ke `main`.
-- **Mufida:** Update (pilih data yang diubah, hitung ulang total, konfirmasi simpan), finalisasi laporan Bab I dan II.
-- **Fifi:** Search (`filter` dengan kata kunci dan filter studio atau member), `tampilkanTabel` yang dipakai bersama, bukti kontribusi GitHub, 3.2 final.
+- Finalisasi laporan Bab I, II, dan III.
+- Melengkapi tautan Pull Request tiap anggota pada tabel 3.2.
+- Screenshot 7: halaman Commits dan Insights > Contributors.
+- Pengecekan akhir README dan branch main.
 
 *Tabel ini diperbarui pada setiap progress.*
