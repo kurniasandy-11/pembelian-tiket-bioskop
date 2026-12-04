@@ -567,7 +567,51 @@ function prosesUbah(): void {
         console.log("[ERROR] Data gagal diubah.");
     }
 }
-function prosesHapus(): void { belumTersedia("Hapus (Delete)", 5); }
+// ----- 3G. Fitur DELETE (Progress 5) -----
+
+// Menghapus data berdasarkan ID dengan splice. true = berhasil, false = ID tidak ada.
+function hapusPemesanan(id: number): boolean {
+    const indeks: number = cariIndeksById(id);               // findIndex: posisi data
+    if (indeks === -1) {
+        return false;
+    }
+    daftarPemesanan.splice(indeks, 1);                       // splice: buang 1 elemen, sisanya otomatis rapat
+    return true;
+}
+
+// Menu 5: minta ID, tampilkan data, minta konfirmasi Y/N, lalu hapus.
+function prosesHapus(): void {
+    console.log("\n--- HAPUS PEMESANAN ---");
+
+    // Kasus tepi: tidak ada data yang bisa dihapus.
+    if (daftarPemesanan.length === 0) {
+        console.log("[INFO] Belum ada data pemesanan. Tidak ada yang bisa dihapus.");
+        return;
+    }
+
+    const id: number = bacaAngka("Masukkan ID yang dihapus : ", "ID", 1, MAKSIMAL_ID);
+    const p: Pemesanan | undefined = cariPemesananById(id);
+    if (p === undefined) {                                   // pesan jika ID tidak ditemukan
+        console.log("[ERROR] Pemesanan dengan ID " + id + " tidak ditemukan. Lihat daftar ID di menu 2.");
+        return;
+    }
+
+    // Tampilkan data yang akan dihapus agar pengguna yakin.
+    console.log("\nData yang akan dihapus:");
+    tampilkanStruk(p);
+
+    // Konfirmasi Y/N sebelum benar-benar menghapus.
+    const yakin: boolean = bacaYaTidak("Yakin hapus data ini? (Y/N) : ");
+    if (yakin) {
+        if (hapusPemesanan(id)) {
+            console.log("\n[SUKSES] Data ID " + id + " berhasil dihapus. Sisa data: " + daftarPemesanan.length + ".");
+        } else {
+            console.log("[ERROR] Data gagal dihapus.");
+        }
+    } else {
+        console.log("\n[INFO] Penghapusan dibatalkan. Data tetap tersimpan.");
+    }
+}
 function prosesCari(): void { belumTersedia("Cari (Search)", 6); }
 
 // ---------------------------------------------------------------------
