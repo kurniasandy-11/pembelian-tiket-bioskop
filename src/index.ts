@@ -1,7 +1,6 @@
 //=====================================================================
-// KERANGKA PROGRESS 2 - APLIKASI PEMESANAN TIKET BIOSKOP (UAS)
+// APLIKASI PEMESANAN TIKET BIOSKOP (UAS)
 // Isi: tipe data, array, fungsi bertipe, fondasi materi UTS, dan menu (loop).
-// Fitur CRUD + Search diisi pada Progress 3-6.
 // =====================================================================
 
 // Mengimpor modul readline-sync untuk membaca input terminal secara sinkron.
@@ -20,6 +19,15 @@ interface Pemesanan {
     jumlah: number;    // Jumlah tiket (number)
     member: boolean;   // Status member (boolean)
     total: number;     // Total bayar hasil hitung (number)
+}
+
+// Data yang boleh diubah lewat fitur Update (ID tetap, total dihitung ulang oleh program).
+interface PerubahanPemesanan {
+    nama: string;
+    film: string;
+    studio: string;
+    jumlah: number;
+    member: boolean;
 }
 
 // Array penyimpanan data di memori (const: referensi tetap, isi boleh berubah).
@@ -430,9 +438,135 @@ function prosesDetail(): void {
     tampilkanStruk(p);
 }
 
-// ----- 3F. Kerangka fitur berikutnya (Progress 5-6) -----
+// ----- 3F. Fitur UPDATE (Progress 5) -----
 
-function prosesUbah(): void { belumTersedia("Ubah (Update)", 5); }
+// Pembaca input untuk Update: menampilkan nilai lama; Enter (kosong) = tidak diubah.
+
+// Membaca nama baru; kosong = pakai nama lama; selain itu harus lolos validasi.
+function bacaNamaUbah(lama: string): string {
+    let teks: string = tanya("Nama baru [" + lama + "] : ").trim();
+    while (teks !== "" && validasiNama(teks) !== "") {       // hanya divalidasi jika pengguna mengetik
+        console.log("[ERROR] " + validasiNama(teks));
+        teks = tanya("Nama baru [" + lama + "] : ").trim();
+    }
+    return teks === "" ? lama : teks;                        // kosong -> nilai lama dipertahankan
+}
+
+// Membaca judul film baru; kosong = pakai judul lama.
+function bacaFilmUbah(lama: string): string {
+    let teks: string = tanya("Film baru [" + lama + "] : ").trim();
+    while (teks !== "" && validasiFilm(teks) !== "") {
+        console.log("[ERROR] " + validasiFilm(teks));
+        teks = tanya("Film baru [" + lama + "] : ").trim();
+    }
+    return teks === "" ? lama : teks;
+}
+
+// Membaca studio baru (1-3); kosong = pakai studio lama.
+function bacaStudioUbah(lama: string): string {
+    let studio: string = "";
+    while (studio === "") {
+        console.log("Studio: 1. Reguler  2. Premium  3. VVIP");
+        const pilihan: string = tanya("Studio baru [" + lama + "] (1-3, Enter = tetap) : ").trim();
+        switch (pilihan) {
+            case "": studio = lama; break;                   // dilewati
+            case "1": studio = "Reguler"; break;
+            case "2": studio = "Premium"; break;
+            case "3": studio = "VVIP"; break;
+            default: console.log("[ERROR] Pilihan studio tidak valid. Masukkan 1, 2, 3, atau kosongkan.");
+        }
+    }
+    return studio;
+}
+
+// Membaca jumlah tiket baru; kosong = pakai jumlah lama.
+function bacaJumlahUbah(lama: number): number {
+    let teks: string = tanya("Jumlah baru [" + lama + "] (1-" + MAKSIMAL_TIKET + ") : ").trim();
+    while (teks !== "" && validasiAngka(teks, "Jumlah tiket", 1, MAKSIMAL_TIKET) !== "") {
+        console.log("[ERROR] " + validasiAngka(teks, "Jumlah tiket", 1, MAKSIMAL_TIKET));
+        teks = tanya("Jumlah baru [" + lama + "] (1-" + MAKSIMAL_TIKET + ") : ").trim();
+    }
+    return teks === "" ? lama : Number(teks);
+}
+
+// Membaca status member baru (Y/N); kosong = pakai status lama.
+function bacaMemberUbah(lama: boolean): boolean {
+    let hasil: boolean | undefined = undefined;
+    while (hasil === undefined) {
+        const jawab: string = tanya("Member baru [" + (lama ? "Ya" : "Tidak") + "] (Y/N, Enter = tetap) : ").trim().toLowerCase();
+        if (jawab === "") {
+            hasil = lama;                                    // dilewati
+        } else if (jawab === "y" || jawab === "ya") {
+            hasil = true;
+        } else if (jawab === "n" || jawab === "t" || jawab === "tidak") {
+            hasil = false;
+        } else {
+            console.log("[ERROR] Jawaban tidak valid. Ketik Y, N, atau kosongkan.");
+        }
+    }
+    return hasil;
+}
+
+// Mengubah data berdasarkan ID; total dihitung ulang. true = berhasil, false = ID tidak ada.
+function ubahPemesanan(id: number, perubahan: PerubahanPemesanan): boolean {
+    const indeks: number = cariIndeksById(id);               // findIndex: posisi data
+    if (indeks === -1) {
+        return false;
+    }
+    // Hitung ulang total karena studio, jumlah, atau member mungkin berubah.
+    const total: number = hitungTotal(hitungHarga(perubahan.studio), perubahan.jumlah, perubahan.member);
+    daftarPemesanan[indeks] = { id: id, ...perubahan, total: total };   // timpa data lama; ID tidak berubah
+    return true;
+}
+
+// Menu 4: minta ID, tampilkan nilai lama, minta nilai baru (boleh dilewati), lalu simpan.
+function prosesUbah(): void {
+    console.log("\n--- UBAH PEMESANAN ---");
+
+    // Kasus tepi: tidak ada data yang bisa diubah.
+    if (daftarPemesanan.length === 0) {
+        console.log("[INFO] Belum ada data pemesanan. Silakan tambah data lewat menu 1.");
+        return;
+    }
+
+    const id: number = bacaAngka("Masukkan ID yang diubah : ", "ID", 1, MAKSIMAL_ID);
+    const lama: Pemesanan | undefined = cariPemesananById(id);
+    if (lama === undefined) {                                // pesan jika ID tidak ditemukan
+        console.log("[ERROR] Pemesanan dengan ID " + id + " tidak ditemukan. Lihat daftar ID di menu 2.");
+        return;
+    }
+
+    // Tampilkan nilai lama terlebih dahulu.
+    console.log("\nData saat ini:");
+    tampilkanStruk(lama);
+    console.log("Tekan Enter pada kolom yang tidak ingin diubah.\n");
+
+    // Minta nilai baru kolom demi kolom; kolom kosong dilewati.
+    const perubahan: PerubahanPemesanan = {
+        nama: bacaNamaUbah(lama.nama),
+        film: bacaFilmUbah(lama.film),
+        studio: bacaStudioUbah(lama.studio),
+        jumlah: bacaJumlahUbah(lama.jumlah),
+        member: bacaMemberUbah(lama.member)
+    };
+
+    // Jika tidak ada satu pun kolom yang berubah, tidak perlu menyimpan.
+    if (perubahan.nama === lama.nama && perubahan.film === lama.film && perubahan.studio === lama.studio
+        && perubahan.jumlah === lama.jumlah && perubahan.member === lama.member) {
+        console.log("\n[INFO] Tidak ada perubahan data.");
+        return;
+    }
+
+    if (ubahPemesanan(id, perubahan)) {
+        console.log("\n[SUKSES] Data berhasil diubah. Total dihitung ulang.");
+        const baru: Pemesanan | undefined = cariPemesananById(id);
+        if (baru !== undefined) {
+            tampilkanStruk(baru);
+        }
+    } else {
+        console.log("[ERROR] Data gagal diubah.");
+    }
+}
 function prosesHapus(): void { belumTersedia("Hapus (Delete)", 5); }
 function prosesCari(): void { belumTersedia("Cari (Search)", 6); }
 
