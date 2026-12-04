@@ -394,7 +394,8 @@ function tampilkanTabel(data: Pemesanan[]): void {
         totalTiket += p.jumlah;
         totalNilai += p.total;
     });
-    console.log("Jumlah data: " + data.length + " | Total tiket: " + totalTiket + " | Total nilai: " + formatRupiah(totalNilai));
+    const rataRata: number = data.length === 0 ? 0 : Math.round(totalNilai / data.length);
+    console.log("Jumlah data: " + data.length + " | Total tiket: " + totalTiket + " | Total nilai: " + formatRupiah(totalNilai) + " | Rata-rata: " + formatRupiah(rataRata));
 }
 
 // Menampilkan seluruh data dalam tabel; menampilkan pesan khusus jika data kosong.
