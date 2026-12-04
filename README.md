@@ -47,7 +47,7 @@ pembelian-tiket-bioskop/
 | Mufida Nurlita Aulia, 263140701111009 | @mufida-dev | P1: proposal. P2: kerangka CRUD, menu utama `do...while`. P3 (bagian 3C dan 3D): `tambahPemesananKeDaftar`, `tampilkanStruk`, `prosesTambah` (Create). P4: Pengujian data kosong, Screenshot 3, pembaruan 3.2. P5: fitur Update. P6: Rata-rata nilai pada ringkasan tabel. |https://github.com/kurniasandy-11/pembelian-tiket-bioskop/pull/8#issue-6646808975|
 | Fitroatul Qomariah, 263140701111010 | @fifi-prog | P1: decomposition, README awal. P2: fungsi bertipe (`hitungHarga`, `hitungTotal`, `hitungPoin`, `idSudahAda`, `buatIdBaru`, `formatRupiah`, `tampilkanMenu`, `isiDataAwal`). P3 (bagian 3E): Read (`cariIndeksById`, `cariPemesananById`, `potongTeks`, `susunBaris`, `tampilkanSemuaPemesanan`, `prosesDetail`). P4: Finalisasi Read, 1.5 C, 3.1, Screenshot 3. P5: fitur Delete. | https://github.com/kurniasandy-11/pembelian-tiket-bioskop/pull/8#issue-6646808975|
 
-### Rencana Progress 5 sampai 7
+### Rencana 7
 
 - Finalisasi laporan Bab I, II, dan III.
 - Melengkapi tautan Pull Request tiap anggota pada tabel 3.2.
