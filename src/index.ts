@@ -137,11 +137,6 @@ function tampilkanMenu(): void {
     console.log("0. Keluar");
 }
 
-// Pesan sementara untuk fitur yang belum dibuat (fungsi void dengan parameter).
-function belumTersedia(fitur: string, progress: number): void {
-    console.log("[INFO] Fitur " + fitur + " akan dibuat pada Progress " + progress + ".");
-}
-
 // Mengisi data awal (seed) memakai loop for...of dan push.
 function isiDataAwal(): void {
     const contoh = [
