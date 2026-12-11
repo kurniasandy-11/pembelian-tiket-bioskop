@@ -172,9 +172,6 @@ function validasiNama(nama: string): string {
     if (nama.length > MAKSIMAL_NAMA) {
         return "Nama maksimal " + MAKSIMAL_NAMA + " karakter.";
     }
-     if (/[.,;:!?]/.test(nama)) {
-        return "Nama tidak boleh berisi tanda baca.";
-    }
     return "";
 }
 
