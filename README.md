@@ -82,9 +82,43 @@ pembelian-tiket-bioskop/
 - **Penanganan error**: kesalahan tak terduga ditangkap dengan `try...catch`.
 - **Menu berulang (loop)**: program terus berjalan sampai pengguna memilih keluar.
 
+### Cara Menjalankan
+- Dengan ketik npx tsc lalu node dist/index.js pada terminal
+- Dengan ketik npm start pada terminal
+
 ### Catatan
 - Data disimpan di memori (array), sehingga hilang saat program ditutup.
 - Dibuat dengan TypeScript dan library `readline-sync`.
 
 ### File Zip
 **[[pembelian-tiket-bioskop.zip](https://github.com/user-attachments/files/36221182/pembelian-tiket-bioskop.zip)]**
+
+### Screenshot program
+
+- Tampilan menu utama
+  
+  <img width="268" height="137" alt="Screenshot 2026-12-11 211603" src="https://github.com/user-attachments/assets/d3be52df-3f2b-44a6-a5d0-9fc54235d412" />
+- Tampilan menu Create (Tambah Pemesanan)
+  
+  <img width="201" height="138" alt="image" src="https://github.com/user-attachments/assets/59f32569-e857-411d-91f6-25d352debc60" />
+- Tampilan menu Read (Lihat Semua Data)
+  
+  <img width="509" height="182" alt="Screenshot 2026-12-11 213727" src="https://github.com/user-attachments/assets/771b3219-ac4b-48ec-b00a-e197dea03c00" />
+- Tampilan menu Read (Detail per ID)
+  
+  <img width="253" height="229" alt="Screenshot 2026-12-11 213924" src="https://github.com/user-attachments/assets/cbddd0b5-c80b-4b57-81b7-79e591ea1719" />
+- Tampilan menu Update (Ubah Pemesanan)
+  
+  <img width="276" height="243" alt="Screenshot 2026-12-11 214316" src="https://github.com/user-attachments/assets/4984b06e-2ead-423b-a111-80512b328b8a" /> <img width="303" height="283" alt="Screenshot 2026-12-11 214353" src="https://github.com/user-attachments/assets/ff980298-469f-4caf-bfb5-9857e7ce83ac" />
+- Tampilan menu Delete (Hapus Pemesanan)
+
+  <img width="295" height="266" alt="Screenshot 2026-12-11 214944" src="https://github.com/user-attachments/assets/49b0e4da-c51e-46b6-8d1d-971728a40e3f" />
+- Tampilan menu Search (Cari Pemesanan)
+
+  <img width="505" height="233" alt="Screenshot 2026-12-11 215218" src="https://github.com/user-attachments/assets/235dcfa3-55ee-450d-a18e-14dee631cfa7" />
+
+
+
+
+
+
