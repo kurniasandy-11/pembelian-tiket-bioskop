@@ -55,3 +55,36 @@ pembelian-tiket-bioskop/
 - Pengecekan akhir README dan branch main.
 
 *Tabel ini diperbarui pada setiap progress.*
+
+## Fitur Aplikasi
+
+### Fitur Utama (Menu)
+1. **Tambah Pemesanan (Create)** – Menambahkan pemesanan tiket baru dengan mengisi nama pemesan, judul film, studio, jumlah tiket, dan status member. Setelah tersimpan, struk pemesanan langsung ditampilkan.
+2. **Lihat Semua Data (Read)** – Menampilkan seluruh pemesanan dalam bentuk tabel, lengkap dengan ringkasan jumlah data, total tiket, dan total nilai pemesanan.
+3. **Detail per ID (Read)** – Menampilkan rincian lengkap satu pemesanan berdasarkan ID, termasuk harga satuan, subtotal, diskon, total bayar, dan poin member.
+4. **Ubah Pemesanan (Update)** – Mengubah data pemesanan berdasarkan ID. Nilai lama ditampilkan terlebih dahulu, kolom yang tidak ingin diubah cukup dikosongkan (Enter), dan total dihitung ulang otomatis.
+5. **Hapus Pemesanan (Delete)** – Menghapus pemesanan berdasarkan ID dengan konfirmasi Y/N sebelum data benar-benar dihapus.
+6. **Cari Pemesanan (Search)** – Mencari data berdasarkan kata kunci nama/film (tidak sensitif huruf besar/kecil), dengan filter tambahan studio dan status member.
+0. **Keluar** – Menghentikan program.
+
+### Fitur Pendukung
+- **Pilihan studio dan harga tiket**: Reguler (Rp35.000), Premium (Rp50.000), VVIP (Rp65.000).
+- **Perhitungan total otomatis**: harga tiket dikalikan jumlah tiket.
+- **Diskon member**: 10% jika subtotal minimal Rp50.000.
+- **Diskon grup**: tambahan 5% (total 15%) untuk member yang memesan 4 tiket atau lebih.
+- **Poin member**: setiap Rp10.000 dari total bayar mendapat 1 poin.
+- **ID otomatis dan unik**: ID dibuat otomatis dan tidak pernah ganda.
+- **Validasi input**: nama tidak boleh kosong, tidak boleh hanya angka, dan maksimal 50 karakter; judul film maksimal 60 karakter; jumlah tiket harus bilangan bulat 1–10; ID harus angka valid; pilihan studio, Y/N, dan menu divalidasi dengan pengulangan pertanyaan sampai benar.
+- **Data awal (seed)**: 5 contoh pemesanan terisi otomatis saat program dijalankan.
+- **Format rupiah**: nominal ditampilkan dengan format Indonesia, misalnya `Rp35.000`.
+- **Tabel rapi**: teks panjang dipotong otomatis dengan `...` agar tabel tidak berantakan.
+- **Penanganan kasus kosong**: pesan informatif jika belum ada data atau hasil pencarian tidak ditemukan.
+- **Penanganan error**: kesalahan tak terduga ditangkap dengan `try...catch`.
+- **Menu berulang (loop)**: program terus berjalan sampai pengguna memilih keluar.
+
+### Catatan
+- Data disimpan di memori (array), sehingga hilang saat program ditutup.
+- Dibuat dengan TypeScript dan library `readline-sync`.
+
+### File Zip
+**[[pembelian-tiket-bioskop.zip](https://github.com/user-attachments/files/36221182/pembelian-tiket-bioskop.zip)]**
